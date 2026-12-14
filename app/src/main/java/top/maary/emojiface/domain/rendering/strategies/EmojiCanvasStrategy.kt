@@ -1,5 +1,6 @@
 package top.maary.emojiface.domain.rendering.strategies
 
+import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -11,11 +12,14 @@ import top.maary.emojiface.domain.rendering.CanvasOcclusionStrategy
 import top.maary.emojiface.domain.rendering.RenderContext
 import top.maary.emojiface.util.Constants
 import top.maary.emojiface.util.getTypeFaceFromPath
+import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
-class EmojiCanvasStrategy @Inject constructor() : CanvasOcclusionStrategy<OcclusionMode.Emoji> {
+class EmojiCanvasStrategy @Inject constructor(
+    @param:ApplicationContext private val appContext: Context
+) : CanvasOcclusionStrategy<OcclusionMode.Emoji> {
 
     override fun draw(
         canvas: Canvas,
@@ -35,7 +39,7 @@ class EmojiCanvasStrategy @Inject constructor() : CanvasOcclusionStrategy<Occlus
                 context.loadedTypefaces[mode.fontPath]
             }
             else -> {
-                getTypeFaceFromPath(mode.fontPath) ?: context.defaultTypeface
+                getTypeFaceFromPath(appContext, mode.fontPath) ?: context.defaultTypeface
             }
         }
 

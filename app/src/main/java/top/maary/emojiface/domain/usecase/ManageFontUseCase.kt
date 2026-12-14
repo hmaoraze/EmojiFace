@@ -53,8 +53,8 @@ class ManageFontUseCase @Inject constructor(
 
     suspend fun removeFont(fontPath: String): Result<Unit> = withContext(Dispatchers.IO) {
         runCatching {
-            if (fontPath == Constants.DEFAULT_FONT_MARKER) {
-                throw IllegalArgumentException("Cannot remove the default font marker.")
+            if (fontPath in Constants.BUILT_IN_EMOJI_FONTS) {
+                throw IllegalArgumentException("Cannot remove a built-in font.")
             }
             val file = File(fontPath)
             if (file.exists()) {

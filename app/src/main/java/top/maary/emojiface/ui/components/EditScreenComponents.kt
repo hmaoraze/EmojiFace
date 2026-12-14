@@ -138,6 +138,7 @@ import top.maary.emojiface.domain.model.occlusion.OcclusionMode
 import top.maary.emojiface.ui.edit.state.EditScreenActions
 import top.maary.emojiface.ui.edit.state.EditScreenState
 import top.maary.emojiface.ui.theme.Typography
+import top.maary.emojiface.util.Constants.BUILT_IN_EMOJI_FONTS
 import top.maary.emojiface.util.Constants.DEFAULT_FONT_MARKER
 
 @Composable
@@ -417,7 +418,7 @@ fun DropdownItem(
                 expanded = expanded,
                 onDismissRequest = { expanded = false },
             ) {
-                options.forEach { option ->
+                options.forEachIndexed { index, option ->
                     DropdownMenuItem(
                         modifier = Modifier.fillMaxWidth(),
                         text = {
@@ -425,12 +426,12 @@ fun DropdownItem(
                             else { Text(option) } },
                         onClick = {
                             expanded = false
-                            onItemClicked(options.indexOf(option))
+                            onItemClicked(index)
                         },
                         contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding,
                         trailingIcon = {
-                            if (options.indexOf(option) != 0) {
-                                IconButton(onClick = { onItemActionClicked(options.indexOf(option)) }) {
+                            if (index >= BUILT_IN_EMOJI_FONTS.size) {
+                                IconButton(onClick = { onItemActionClicked(index) }) {
                                     Icon(Icons.Outlined.RemoveCircleOutline, stringResource(R.string.remove_font))
                                 }
                             }

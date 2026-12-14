@@ -1,5 +1,6 @@
 package top.maary.emojiface.ui.edit
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Typeface
 import android.net.Uri
@@ -7,6 +8,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -57,7 +59,7 @@ data class EditUiState(
     val selectedDefaultAvatarId: String = PreferenceRepository.DEFAULT_AVATAR_ID,
     val predefinedEmojiOptions: List<String> = PreferenceRepository.DEFAULT_EMOJI_LIST,
     val isAppIconHidden: Boolean = false,
-    val availableFontPaths: List<String> = listOf(Constants.DEFAULT_FONT_MARKER),
+    val availableFontPaths: List<String> = Constants.BUILT_IN_EMOJI_FONTS,
     val selectedFontPath: String = Constants.DEFAULT_FONT_MARKER,
     val loadedFontFamily: FontFamily? = null,
     val loadedTypeface: Typeface? = null,
@@ -79,6 +81,7 @@ data class EditUiState(
 
 @HiltViewModel
 class EmojiViewModel @Inject constructor(
+    @param:ApplicationContext private val appContext: Context,
     private val preferenceRepository: PreferenceRepository,
     private val avatarRepository: AvatarRepository,
     private val detectFaceGeometriesUseCase: DetectFaceGeometriesUseCase,
@@ -123,7 +126,7 @@ class EmojiViewModel @Inject constructor(
                 val typeface = if (selectedPath == Constants.DEFAULT_FONT_MARKER) {
                     Typeface.DEFAULT
                 } else {
-                    getTypeFaceFromPath(selectedPath)
+                    getTypeFaceFromPath(appContext, selectedPath)
                 }
                 Triple(paths, selectedPath, Pair(fontFamily, typeface))
             }.collect { (paths, selectedPath, fontPair) ->

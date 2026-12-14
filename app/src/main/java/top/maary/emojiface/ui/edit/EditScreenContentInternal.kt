@@ -233,6 +233,7 @@ fun EditScreenContentInternal(
         uiState.availableFontPaths.map { path ->
             when (path) {
                 Constants.DEFAULT_FONT_MARKER -> context.getString(R.string.default_font)
+                Constants.APPLE_COLOR_EMOJI_FONT -> path
                 else -> getFileNameWithoutExtensionUsingPath(path)
             }
         }
@@ -348,7 +349,7 @@ fun EditScreenContentInternal(
             onRemoveFontClick = { index ->
                 // Get the actual font path using the index from uiState
                 uiState.availableFontPaths.getOrNull(index)?.let { fontPathToRemove ->
-                    if (fontPathToRemove != Constants.DEFAULT_FONT_MARKER) {
+                    if (fontPathToRemove !in Constants.BUILT_IN_EMOJI_FONTS) {
                         viewModel.removeFontFromInternal(fontPathToRemove)
                     }
                 }

@@ -1,8 +1,11 @@
 package top.maary.emojiface.util
 
+import android.content.Context
 import android.graphics.Typeface
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.core.content.res.ResourcesCompat
+import top.maary.emojiface.R
 import java.io.File
 import java.nio.file.Paths
 import java.util.Locale
@@ -14,7 +17,10 @@ fun generateShortUniqueId(): String {
     return String.format(Locale.getDefault().toString(), timestamp % 1000, random) // 格式化为 6 位数字
 }
 
-fun getTypeFaceFromPath(filePath: String?): Typeface? {
+fun getTypeFaceFromPath(context: Context, filePath: String?): Typeface? {
+    if (filePath == Constants.APPLE_COLOR_EMOJI_FONT) {
+        return ResourcesCompat.getFont(context, R.font.apple_color_emoji)
+    }
     if (filePath.isNullOrEmpty()) return null
     val file = File(filePath)
     if (file.exists()) {
@@ -40,6 +46,9 @@ fun getFileNameWithoutExtensionUsingPath(filePath: String): String {
 }
 
 fun loadFontFromPath(filePath: String?): FontFamily? {
+    if (filePath == Constants.APPLE_COLOR_EMOJI_FONT) {
+        return FontFamily(Font(R.font.apple_color_emoji))
+    }
     if (filePath.isNullOrEmpty()) return null
     val file = File(filePath)
     if (file.exists()) {

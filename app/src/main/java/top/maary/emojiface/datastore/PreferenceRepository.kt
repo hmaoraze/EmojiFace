@@ -17,6 +17,7 @@ import kotlinx.serialization.json.Json
 import top.maary.emojiface.BuildConfig
 import top.maary.emojiface.domain.model.Avatar
 import top.maary.emojiface.ui.edit.model.EmojiList
+import top.maary.emojiface.util.Constants.BUILT_IN_EMOJI_FONTS
 import top.maary.emojiface.util.Constants.DEFAULT_FONT_MARKER
 import javax.inject.Inject
 
@@ -112,14 +113,17 @@ class PreferenceRepository @Inject constructor(@ApplicationContext context: Cont
             ?.split(",")
             ?.filter { it.isNotEmpty() }
             ?: listOf()
-        listOf(DEFAULT_FONT_MARKER) + storedFonts
+        BUILT_IN_EMOJI_FONTS + storedFonts
     }.distinctUntilChanged()
 
     // 当前选中的字体 Flow，默认值为 DEFAULT_FONT_MARKER
     val selectedFont: Flow<String> = dataStore.data.map { prefs ->
-        if (prefs[SELECTED_FONT]?.let { prefs[FONT_LIST]?.contains(it) } == true) {
-            prefs[SELECTED_FONT] ?: DEFAULT_FONT_MARKER
-        }else {
+        val selected = prefs[SELECTED_FONT]
+        if (selected != null &&
+            (selected in BUILT_IN_EMOJI_FONTS || prefs[FONT_LIST]?.split(',')?.contains(selected) == true)
+        ) {
+            selected
+        } else {
             DEFAULT_FONT_MARKER
         }
     }.distinctUntilChanged()

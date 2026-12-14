@@ -1,5 +1,6 @@
 package top.maary.emojiface.domain.usecase
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -11,9 +12,12 @@ import kotlinx.coroutines.withContext
 import top.maary.emojiface.ui.edit.model.EmojiDetection
 import top.maary.emojiface.util.Constants
 import top.maary.emojiface.util.getTypeFaceFromPath
+import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 
-class RenderEmojiOnBitmapUseCase @Inject constructor() { // 字体加载工具可以不注入，直接调用
+class RenderEmojiOnBitmapUseCase @Inject constructor(
+    @param:ApplicationContext private val appContext: Context
+) { // 字体加载工具可以不注入，直接调用
 
     suspend operator fun invoke(
         baseBitmap: Bitmap,
@@ -33,7 +37,7 @@ class RenderEmojiOnBitmapUseCase @Inject constructor() { // 字体加载工具�
             val typeface: Typeface? = if (selectedFontPath == Constants.DEFAULT_FONT_MARKER) {
                 Typeface.DEFAULT
             } else {
-                getTypeFaceFromPath(selectedFontPath)
+                getTypeFaceFromPath(appContext, selectedFontPath)
             }
 
             emojiDetections.forEach { ed ->
