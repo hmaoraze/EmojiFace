@@ -75,10 +75,12 @@ fun EditScreenContentInternal(
         uri?.let { viewModel.detect(it) }
     }
 
-    val filePicker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument()
-    ) { uri: Uri? ->
-        uri?.let { viewModel.copyFontToInternal(it) } // Call VM method
+    val fontPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            result.data?.data?.let { viewModel.copyFontToInternal(it) }
+        }
     }
 
     val getContentLauncher = rememberLauncherForActivityResult(
@@ -337,7 +339,11 @@ fun EditScreenContentInternal(
             onHideIconToggle = { hide -> viewModel.toggleLauncherIcon(hide) },
             onFontSelected = { index -> viewModel.onFontSelected(index) },
             onAddFontClick = {
-                filePicker.launch(arrayOf("application/octet-stream", "font/*"))
+                fontPicker.launch(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    // Document providers can report different MIME types for the same font.
+                    type = "*/*"
+                })
             },
             onRemoveFontClick = { index ->
                 // Get the actual font path using the index from uiState

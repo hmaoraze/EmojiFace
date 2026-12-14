@@ -13,6 +13,7 @@
     <string name="hide_home">隐藏应用图标</string>
     <string name="hide_home_bug">"由于系统限制，部分设备上可能不会彻底隐藏图标。 "</string>
     <string name="choose_font">选择字体文件</string>
+    <string name="unsupported_font_file">请选择 .ttf 或 .otf 字体文件。</string>
     <string name="cancel">取消</string>
     <string name="ok">确定</string>
     <string name="done">完成</string>

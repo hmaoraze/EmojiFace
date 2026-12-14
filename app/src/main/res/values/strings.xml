@@ -12,6 +12,7 @@
     <string name="hide_home">Hide App icon</string>
     <string name="hide_home_bug">Due to system limitations, the icon may not be completely hidden on some devices.</string>
     <string name="choose_font">Choose font file</string>
+    <string name="unsupported_font_file">Choose a .ttf or .otf font file.</string>
     <string name="cancel">Cancel</string>
     <string name="ok">OK</string>
     <string name="done">Done</string>

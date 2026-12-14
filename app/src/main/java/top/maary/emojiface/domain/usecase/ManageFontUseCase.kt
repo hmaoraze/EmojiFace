@@ -7,11 +7,12 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import top.maary.emojiface.R
 import top.maary.emojiface.datastore.PreferenceRepository
 import top.maary.emojiface.util.Constants
 import top.maary.emojiface.util.generateShortUniqueId
 import java.io.File
-import java.io.FileOutputStream
+import java.io.IOException
 import javax.inject.Inject
 
 class ManageFontUseCase @Inject constructor(
@@ -22,41 +23,31 @@ class ManageFontUseCase @Inject constructor(
         runCatching {
             val contentResolver = context.contentResolver
 
-            // 从 URI 中获取文件名
-
-            val originalFileName = contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+            val displayName = contentResolver.query(
+                uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null
+            )?.use { cursor ->
                 val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-                if (nameIndex != -1) {
-                    cursor.moveToFirst()
-                    cursor.getString(nameIndex)
-                } else null
-            }?: ""
-
-
-            // 提取扩展名（包括点）
-            var extension = originalFileName.substringAfterLast('.', "")
-            val fileNameWithoutExtension = originalFileName.substringBeforeLast('.')
-            if (extension.isNotEmpty()) {
-                extension = ".$extension"
+                if (nameIndex >= 0 && cursor.moveToFirst()) cursor.getString(nameIndex) else null
+            }
+            val originalFileName = displayName.orEmpty().substringAfterLast('/')
+            val extension = originalFileName.substringAfterLast('.', "").lowercase()
+            require(extension == "ttf" || extension == "otf") {
+                context.getString(R.string.unsupported_font_file)
             }
 
-            // 定义支持的字体扩展名
-            val supportedExtensions = listOf(".ttf", ".otf")
-            // 如果提取不到有效扩展名，则根据 MIME 类型推断；否则，若不支持则可选择默认扩展名或拒绝处理
-            if (extension.isEmpty() || extension !in supportedExtensions) {
-                extension = ".ttf"
-            }
-
-            val fileName = "${fileNameWithoutExtension}_${generateShortUniqueId()}$extension"
+            val fileName = "${originalFileName.substringBeforeLast('.')}_${generateShortUniqueId()}.$extension"
             val destFile = File(context.filesDir, fileName)
-
-            contentResolver.openInputStream(uri)?.use { inputStream ->
-                FileOutputStream(destFile).use { outputStream ->
-                    inputStream.copyTo(outputStream)
+            try {
+                val inputStream = contentResolver.openInputStream(uri)
+                    ?: throw IOException("Could not open the selected font file.")
+                inputStream.use { input ->
+                    destFile.outputStream().use { output -> input.copyTo(output) }
                 }
+                preferenceRepository.addFont(destFile.absolutePath)
+            } catch (exception: Exception) {
+                destFile.delete()
+                throw exception
             }
-            
-            preferenceRepository.addFont(destFile.absolutePath)
         }
     }
 
