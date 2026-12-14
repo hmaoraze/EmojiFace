@@ -29,8 +29,8 @@ android {
         applicationId = "top.maary.emojiface"
         minSdk = 30
         targetSdk = 36
-        versionCode = 2
-        versionName = "2026.10.17"
+        versionCode = 3
+        versionName = "2026.12.15"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
