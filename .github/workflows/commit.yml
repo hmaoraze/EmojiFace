@@ -76,6 +76,8 @@ jobs:
           for apk in ci-apk/*.apk; do
             "$APKSIGNER" verify --print-certs "$apk"
           done
+          "$APKSIGNER" verify --print-certs "ci-apk/FaceMoji-${{ steps.version.outputs.name }}-arm64-v8a.apk" > signer.txt
+          grep 'certificate SHA-256 digest:' signer.txt >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v4
         name: Upload APK bundle
@@ -84,7 +86,6 @@ jobs:
           path: ci-apk/*.apk
 
   release:
-    if: ${{ !contains(github.event.head_commit.message, '[build-only]') }}
     needs: build
     runs-on: ubuntu-latest
 
