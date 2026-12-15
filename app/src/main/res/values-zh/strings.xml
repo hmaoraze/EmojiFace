@@ -17,7 +17,7 @@
     <string name="cancel">取消</string>
     <string name="ok">确定</string>
     <string name="done">完成</string>
-    <string name="default_font">默认字体</string>
+    <string name="default_font">系统字体</string>
     <string name="remove_font">移除此字体</string>
     <string name="process_result">处理结果</string>
     <string name="change_emoji">更改表情</string>

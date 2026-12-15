@@ -18,7 +18,7 @@ import top.maary.emojiface.BuildConfig
 import top.maary.emojiface.domain.model.Avatar
 import top.maary.emojiface.ui.edit.model.EmojiList
 import top.maary.emojiface.util.Constants.BUILT_IN_EMOJI_FONTS
-import top.maary.emojiface.util.Constants.DEFAULT_FONT_MARKER
+import top.maary.emojiface.util.Constants.APPLE_COLOR_EMOJI_FONT
 import javax.inject.Inject
 
 val Context.dataStore: DataStore<Preferences> by preferencesDataStore(
@@ -97,10 +97,10 @@ class PreferenceRepository @Inject constructor(@ApplicationContext context: Cont
                 currentFonts.remove(fontPath)
             }
             prefs[FONT_LIST] = currentFonts.joinToString(",")
+            if (prefs[SELECTED_FONT] == fontPath) prefs.remove(SELECTED_FONT)
         }
     }
 
-    // 设置用户选择的字体。默认值用 FontConstants.DEFAULT_FONT_MARKER
     suspend fun setSelectedFont(font: String) {
         dataStore.edit { prefs ->
             prefs[SELECTED_FONT] = font
@@ -116,7 +116,7 @@ class PreferenceRepository @Inject constructor(@ApplicationContext context: Cont
         BUILT_IN_EMOJI_FONTS + storedFonts
     }.distinctUntilChanged()
 
-    // 当前选中的字体 Flow，默认值为 DEFAULT_FONT_MARKER
+    // 保留用户的显式选择，未选择或已移除时使用内置 Apple 字体。
     val selectedFont: Flow<String> = dataStore.data.map { prefs ->
         val selected = prefs[SELECTED_FONT]
         if (selected != null &&
@@ -124,7 +124,7 @@ class PreferenceRepository @Inject constructor(@ApplicationContext context: Cont
         ) {
             selected
         } else {
-            DEFAULT_FONT_MARKER
+            APPLE_COLOR_EMOJI_FONT
         }
     }.distinctUntilChanged()
 

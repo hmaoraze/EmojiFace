@@ -63,7 +63,7 @@ data class EditUiState(
     val predefinedEmojiOptions: List<String> = PreferenceRepository.DEFAULT_EMOJI_LIST,
     val isAppIconHidden: Boolean = false,
     val availableFontPaths: List<String> = Constants.BUILT_IN_EMOJI_FONTS,
-    val selectedFontPath: String = Constants.DEFAULT_FONT_MARKER,
+    val selectedFontPath: String = Constants.APPLE_COLOR_EMOJI_FONT,
     val loadedFontFamily: FontFamily? = null,
     val loadedTypeface: Typeface? = null,
     val isProcessing: Boolean = false,
@@ -757,7 +757,7 @@ class EmojiViewModel @Inject constructor(
     }
 
     fun onFontSelected(selectedIndex: Int) {
-        val selectedPath = _uiState.value.availableFontPaths.getOrNull(selectedIndex) ?: Constants.DEFAULT_FONT_MARKER
+        val selectedPath = _uiState.value.availableFontPaths.getOrNull(selectedIndex) ?: return
         if (selectedPath == _uiState.value.selectedFontPath) return
 
         viewModelScope.launch {

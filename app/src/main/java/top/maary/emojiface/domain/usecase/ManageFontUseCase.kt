@@ -5,7 +5,6 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import top.maary.emojiface.R
 import top.maary.emojiface.datastore.PreferenceRepository
@@ -65,12 +64,6 @@ class ManageFontUseCase @Inject constructor(
             }
             // 从 Preferences 中移除
             preferenceRepository.removeFont(fontPath)
-
-            // 如果移除的是当前选中的字体，需要重置为默认字体
-            val currentSelected = preferenceRepository.selectedFont.first()
-            if (currentSelected == fontPath) {
-                preferenceRepository.setSelectedFont(Constants.DEFAULT_FONT_MARKER)
-            }
         }
     }
 
