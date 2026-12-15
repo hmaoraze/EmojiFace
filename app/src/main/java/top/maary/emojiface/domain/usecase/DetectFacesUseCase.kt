@@ -5,8 +5,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import top.maary.emojiface.facedetection.DetectionResult
 import top.maary.emojiface.facedetection.YoloPoseDetector
-import top.maary.emojiface.util.bitmapToInputStream
 import top.maary.emojiface.util.scaleBitmapIfNeeded
+import dagger.Lazy
 import javax.inject.Inject
 
 // 定义输出数据结构
@@ -18,7 +18,7 @@ data class DetectionOutput(
 )
 
 class DetectFacesUseCase @Inject constructor(
-    private val faceDetector: YoloPoseDetector // 注入检测器实例
+    private val faceDetector: Lazy<YoloPoseDetector> // 注入检测器实例
 ) {
     suspend operator fun invoke(bitmapForDetection: Bitmap): Result<DetectionOutput> = withContext(Dispatchers.IO) {
         runCatching { // 使用 runCatching 简化 try-catch 和 Result 返回
@@ -31,7 +31,11 @@ class DetectFacesUseCase @Inject constructor(
                 val scaleFactorY = bitmapForDetection.height.toFloat() / scaledBitmap.height.toFloat()
 
                 // 3. 执行人脸检测
-                val detectionResult = faceDetector.detect(bitmapToInputStream(scaledBitmap)) // 假设 detect 接受 InputStream
+                val detectionResult = try {
+                    faceDetector.get().detect(scaledBitmap)
+                } finally {
+                    if (scaledBitmap !== bitmapForDetection) scaledBitmap.recycle()
+                }
 
                 DetectionOutput(
                     sourceBitmap = bitmapForDetection,

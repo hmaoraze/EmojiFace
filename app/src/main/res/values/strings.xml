@@ -61,4 +61,13 @@
     <string name="set_as_default">Set as Default</string>
     <string name="delete">Delete</string>
     <string name="edit">Edit</string>
+    <string name="batch_emoji">Batch Emoji</string>
+    <string name="batch_intro">Choose an emoji for all faces in %1$d photos or pick randomly per face. Photos with no detected faces will be skipped. Copies will be saved to Pictures/FaceMoji.</string>
+    <string name="batch_random">Random</string>
+    <string name="batch_start">Process and save</string>
+    <string name="batch_stop">Stop after this photo</string>
+    <string name="batch_stopping">Stopping…</string>
+    <string name="batch_progress">Processed %1$d of %2$d</string>
+    <string name="batch_stats">Saved %1$d · No faces %2$d · Failed %3$d</string>
+    <string name="batch_folder">Saved to Pictures/FaceMoji</string>
 </resources>

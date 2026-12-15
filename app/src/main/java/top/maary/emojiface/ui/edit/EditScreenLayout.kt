@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Collections
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.material3.Card
@@ -97,6 +98,9 @@ fun CompactScreenLayout(
                     }
                 },
                 actions = {
+                    IconButton(onClick = actions.onPickImageClick, enabled = !state.isProcessing) {
+                        Icon(Icons.Outlined.Collections, stringResource(R.string.batch_emoji))
+                    }
                     // 只有在有圖片加載/處理後才顯示清除按鈕
                     if (state.displayedBitmap != null) {
                         IconButton(onClick = actions.onClearImageClick,
@@ -300,6 +304,13 @@ fun LargeScreenLayout(
                         label = { Text(stringResource(R.string.exit)) }, // Show label in NavRail
                         selected = false, // Never selected state
                         onClick = actions.onCloseClick // Use action
+                    )
+                    item(
+                        icon = { Icon(Icons.Outlined.Collections, stringResource(R.string.batch_emoji)) },
+                        label = { Text(stringResource(R.string.batch_emoji)) },
+                        selected = false,
+                        enabled = !state.isProcessing,
+                        onClick = actions.onPickImageClick
                     )
                     // Show clear button only if an image is loaded
                     if (state.displayedBitmap != null) {

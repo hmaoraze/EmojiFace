@@ -12,7 +12,7 @@ import kotlinx.coroutines.withContext
 import top.maary.emojiface.R
 import top.maary.emojiface.util.ExifCopier
 import java.io.File
-import java.io.FileOutputStream
+import top.maary.emojiface.util.writePng
 import java.io.IOException
 import javax.inject.Inject
 
@@ -22,10 +22,12 @@ class GenerateShareableUriUseCase @Inject constructor(
     suspend operator fun invoke(bitmap: Bitmap, originalUri: Uri? = null): Result<Uri> = withContext(Dispatchers.IO) {
         runCatching {
             val cachePath = File(context.cacheDir, "images").apply { mkdirs() }
-            val file = File(cachePath, "shared_${System.currentTimeMillis()}.png").apply {
-                FileOutputStream(this).use { stream ->
-                    bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream)
-                }
+            val file = File.createTempFile("shared_", ".png", cachePath)
+            try {
+                file.outputStream().buffered(64 * 1024).use { bitmap.writePng(it) }
+            } catch (failure: Exception) {
+                file.delete()
+                throw failure
             }
 
             // --- START EXIF Modification ---

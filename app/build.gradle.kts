@@ -122,7 +122,6 @@ dependencies {
     debugImplementation(libs.androidx.ui.test.manifest)
 
     implementation(libs.onnxruntime.android)
-    implementation(libs.onnxruntime.extensions.android)
     implementation(libs.androidx.material.icons.extended)
 
     implementation(libs.hilt.android)

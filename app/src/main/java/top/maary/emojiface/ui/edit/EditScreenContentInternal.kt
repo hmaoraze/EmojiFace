@@ -66,13 +66,27 @@ fun EditScreenContentInternal(
     var newSharedUriString by rememberSaveable { mutableStateOf<String?>(null) }
     val newSharedUri = remember(newSharedUriString) { newSharedUriString?.toUri() }
 
-    var pickerLaunchedOnMain by remember { mutableStateOf(false) }
+    var pickerLaunchedOnMain by rememberSaveable { mutableStateOf(false) }
 
     // --- 3. Implement Launchers ---
     val photoPicker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickVisualMedia()
-    ) { uri ->
-        uri?.let { viewModel.detect(it) }
+        contract = ActivityResultContracts.PickMultipleVisualMedia()
+    ) { uris -> viewModel.onPhotosPicked(uris.distinct()) }
+
+    val pickPhotos = {
+        photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+    }
+
+    val batch by viewModel.batch.collectAsStateWithLifecycle()
+    batch?.let { progress ->
+        BatchEmojiDialog(
+            batch = progress,
+            options = uiState.predefinedEmojiOptions,
+            fontFamily = uiState.loadedFontFamily,
+            onStart = viewModel::startBatch,
+            onStop = viewModel::stopBatch,
+            onDismiss = viewModel::dismissBatch
+        )
     }
 
     val fontPicker = rememberLauncherForActivityResult(
@@ -81,12 +95,6 @@ fun EditScreenContentInternal(
         if (result.resultCode == Activity.RESULT_OK) {
             result.data?.data?.let { viewModel.copyFontToInternal(it) }
         }
-    }
-
-    val getContentLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.GetContent()
-    ) { uri: Uri? ->
-        uri?.let { viewModel.detect(it) }
     }
 
     val avatarPicker = rememberLauncherForActivityResult(
@@ -120,16 +128,7 @@ fun EditScreenContentInternal(
         if (intent?.action == Intent.ACTION_MAIN && uiState.originalBitmap == null && !pickerLaunchedOnMain) {
             // 标记为已触发，防止重组时再次执行
             pickerLaunchedOnMain = true
-            // 启动图片选择器
-            if (ActivityResultContracts.PickVisualMedia.isPhotoPickerAvailable(context)) {
-                // 如果可用，启动现代 PhotoPicker
-                photoPicker.launch(
-                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                )
-            } else {
-                // 如果不可用，启动回退方案
-                getContentLauncher.launch("image/*")
-            }
+            pickPhotos()
         }
     }
 
@@ -286,17 +285,7 @@ fun EditScreenContentInternal(
                 viewModel.addItemAtPosition(offset.x, offset.y)
             },
             onImageContainerMeasured = { size -> imageContainerSize = size },
-            onPickImageClick = {
-                if (ActivityResultContracts.PickVisualMedia.isPhotoPickerAvailable(context)) {
-                    // 如果可用，启动现代 PhotoPicker
-                    photoPicker.launch(
-                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                    )
-                } else {
-                    // 如果不可用，启动回退方案
-                    getContentLauncher.launch("image/*")
-                }
-            },
+            onPickImageClick = pickPhotos,
             onClearImageClick = { viewModel.clearImage() },
 
             onAddClicked = { isAddMode = true }, // Enter Add Mode

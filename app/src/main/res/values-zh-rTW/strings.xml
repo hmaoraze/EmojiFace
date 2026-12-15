@@ -60,4 +60,13 @@
     <string name="set_as_default">設為預設</string>
     <string name="delete">刪除</string>
     <string name="edit">編輯</string>
+    <string name="batch_emoji">批次加入 Emoji</string>
+    <string name="batch_intro">已選 %1$d 張圖片。所有人臉可以使用同一個 Emoji，也可以逐臉隨機。未偵測到人臉的圖片會略過，處理後的副本儲存到 Pictures/FaceMoji。</string>
+    <string name="batch_random">隨機</string>
+    <string name="batch_start">開始處理並儲存</string>
+    <string name="batch_stop">處理完這張後停止</string>
+    <string name="batch_stopping">正在停止…</string>
+    <string name="batch_progress">已處理 %1$d / %2$d 張</string>
+    <string name="batch_stats">已儲存 %1$d 張 · 無人臉 %2$d 張 · 失敗 %3$d 張</string>
+    <string name="batch_folder">儲存位置：Pictures/FaceMoji</string>
 </resources>

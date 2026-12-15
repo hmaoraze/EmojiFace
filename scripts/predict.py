@@ -1,7 +1,6 @@
 import math
 import onnxruntime as ort
 import numpy as np
-from onnxruntime_extensions import get_library_path
 import cv2
 
 def compute_face_roll_angle(keypoints):
@@ -48,18 +47,14 @@ def draw_angle_visualization(image, left_eye, right_eye, roll_angle, arrow_lengt
 
 # 加载集成了预处理和后处理的模型
 model_path = "yolov8n-face-pre-post.onnx"
-so = ort.SessionOptions()
-ortext_lib_path = get_library_path()
-so.register_custom_ops_library(ortext_lib_path)
-session = ort.InferenceSession(model_path, so)
+session = ort.InferenceSession(model_path)
 
-# 以二进制方式读取图像文件
 image_path = "/home/maary/Build/yolov8-face-landmarks-opencv-dnn/images/4.png"
-with open(image_path, "rb") as f:
-    image_bytes = np.frombuffer(f.read(), dtype=np.uint8)
+image = cv2.imread(image_path)
+if image is None:
+    raise FileNotFoundError(f"无法加载图片：{image_path}")
 
-# 模型输入的名称为 "image_bytes"，直接传入原始图像字节
-inputs = {"image_bytes": image_bytes}
+inputs = {"bgr": image}
 
 # 运行推理，模型内部会自动执行预处理和后处理步骤
 outputs = session.run(None, inputs)
@@ -70,10 +65,6 @@ for detection in outputs[0]:
     print(detection)
 
 detections = outputs[0]  # shape: (num_boxes, 21)
-image = cv2.imread(image_path)
-if image is None:
-    raise FileNotFoundError(f"无法加载图片：{image_path}")
-
 # 遍历每个检测
 for detection in detections:
     # 提取边界框、置信度、类别和关键点信息

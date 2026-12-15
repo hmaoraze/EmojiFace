@@ -5,14 +5,22 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import androidx.core.graphics.createBitmap
-import androidx.core.graphics.get
 import androidx.core.graphics.scale
 import top.maary.emojiface.ui.edit.model.BlurRegion
-import java.io.ByteArrayInputStream
-import java.io.ByteArrayOutputStream
-import java.io.InputStream
+import java.io.IOException
+import java.io.OutputStream
 import kotlin.math.abs
 import kotlin.math.max
+
+internal fun Bitmap.writePng(output: OutputStream) {
+    if (config == Bitmap.Config.ARGB_8888 && !hasAlpha() && colorSpace?.isSrgb == true) {
+        writeRgbPng(output, width, height) { y, pixels ->
+            getPixels(pixels, 0, width, 0, y, width, 1)
+        }
+    } else if (!compress(Bitmap.CompressFormat.PNG, 100, output)) {
+        throw IOException("Failed to encode PNG")
+    }
+}
 
 // 缩放函数
 fun scaleBitmapIfNeeded(bitmap: Bitmap): Bitmap {
@@ -30,16 +38,10 @@ fun scaleBitmapIfNeeded(bitmap: Bitmap): Bitmap {
         maxSize.toFloat() / height
     }
 
-    val scaledWidth = (width * scaleFactor).toInt()
-    val scaledHeight = (height * scaleFactor).toInt()
+    val scaledWidth = (width * scaleFactor).toInt().coerceAtLeast(1)
+    val scaledHeight = (height * scaleFactor).toInt().coerceAtLeast(1)
 
     return bitmap.scale(scaledWidth, scaledHeight)
-}
-
-fun bitmapToInputStream(bitmap: Bitmap?): InputStream {
-    val outputStream = ByteArrayOutputStream()
-    bitmap?.compress(Bitmap.CompressFormat.PNG, 100, outputStream)
-    return ByteArrayInputStream(outputStream.toByteArray())
 }
 
 /**
@@ -396,22 +398,32 @@ fun createHalftoneRegionBitmap(sourceBitmap: Bitmap, region: BlurRegion): Bitmap
     )
 
 
-    // 步骤 3: 遍历并填充“色块背景” (逻辑基本不变)。
+    // Fetch one band at a time and reuse the averages for both the background and dots.
+    val columns = (unblurredChunk.width - 1) / cellSize + 1
+    val rows = (unblurredChunk.height - 1) / cellSize + 1
+    val colors = IntArray(columns * rows)
+    val band = IntArray(unblurredChunk.width * minOf(cellSize, unblurredChunk.height))
+    var cellIndex = 0
     for (y in 0 until unblurredChunk.height step cellSize) {
+        val bandHeight = minOf(cellSize, unblurredChunk.height - y)
+        unblurredChunk.getPixels(band, 0, unblurredChunk.width, 0, y, unblurredChunk.width, bandHeight)
         for (x in 0 until unblurredChunk.width step cellSize) {
-            // --- 计算单元格内的平均颜色 (逻辑不变) ---
-            var totalRed = 0L; var totalGreen = 0L; var totalBlue = 0L; var pixelCount = 0
-            val endX = (x + cellSize).coerceAtMost(unblurredChunk.width)
-            val endY = (y + cellSize).coerceAtMost(unblurredChunk.height)
-            for (py in y until endY) {
+            val endX = minOf(x + cellSize, unblurredChunk.width)
+            var red = 0L
+            var green = 0L
+            var blue = 0L
+            for (row in 0 until bandHeight) {
+                val start = row * unblurredChunk.width
                 for (px in x until endX) {
-                    val pixel = unblurredChunk[px, py]
-                    totalRed += Color.red(pixel); totalGreen += Color.green(pixel); totalBlue += Color.blue(pixel)
-                    pixelCount++
+                    val pixel = band[start + px]
+                    red += Color.red(pixel)
+                    green += Color.green(pixel)
+                    blue += Color.blue(pixel)
                 }
             }
-            if (pixelCount == 0) continue
-            val avgColor = Color.rgb((totalRed / pixelCount).toInt(), (totalGreen / pixelCount).toInt(), (totalBlue / pixelCount).toInt())
+            val count = (endX - x) * bandHeight
+            val avgColor = Color.rgb((red / count).toInt(), (green / count).toInt(), (blue / count).toInt())
+            colors[cellIndex++] = avgColor
 
             // 用平均色填充矩形
             paint.color = avgColor
@@ -429,23 +441,14 @@ fun createHalftoneRegionBitmap(sourceBitmap: Bitmap, region: BlurRegion): Bitmap
 
     // 步骤 5: 在这个平滑的背景之上，再绘制质感圆点。
     val finalCanvas = Canvas(finalBitmap)
-    // (此处重用之前的循环和计算逻辑，但只用于获取信息，并绘制圆点)
+    cellIndex = 0
     for (y in 0 until unblurredChunk.height step cellSize) {
         val isOffsetRow = ((y / cellSize) % 2 == 1)
         for (x in 0 until unblurredChunk.width step cellSize) {
-            // --- 重新计算平均颜色和亮度，仅为获取圆点信息 ---
-            var totalRed = 0L; var totalGreen = 0L; var totalBlue = 0L; var pixelCount = 0
-            val endX = (x + cellSize).coerceAtMost(unblurredChunk.width)
-            val endY = (y + cellSize).coerceAtMost(unblurredChunk.height)
-            for (py in y until endY) {
-                for (px in x until endX) {
-                    val pixel = unblurredChunk[px, py]
-                    totalRed += Color.red(pixel); totalGreen += Color.green(pixel); totalBlue += Color.blue(pixel)
-                    pixelCount++
-                }
-            }
-            if (pixelCount == 0) continue
-            val avgRed = (totalRed / pixelCount).toInt(); val avgGreen = (totalGreen / pixelCount).toInt(); val avgBlue = (totalBlue / pixelCount).toInt()
+            val color = colors[cellIndex++]
+            val avgRed = Color.red(color)
+            val avgGreen = Color.green(color)
+            val avgBlue = Color.blue(color)
 
             // 绘制圆点逻辑 (与您提供的代码一致)
             val brightness = (avgRed * 0.299 + avgGreen * 0.587 + avgBlue * 0.114) / 255.0

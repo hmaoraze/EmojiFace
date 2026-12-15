@@ -2,7 +2,6 @@ import onnx
 from onnxruntime_extensions.tools.pre_post_processing import (
     PrePostProcessor,
     create_named_value,
-    ConvertImageToBGR,
     ChannelsLastToChannelsFirst,
     Resize,
     LetterBox,
@@ -57,13 +56,10 @@ def add_pre_post_processing_for_face(input_model_path: Path, output_model_path: 
     """
     model, w_in, h_in = _get_model_and_info(input_model_path)
     onnx_opset = 18
-    # 新输入定义为 jpg/png 图像字节
-    inputs = [create_named_value("image_bytes", onnx.TensorProto.UINT8, ["num_bytes"])]
+    inputs = [create_named_value("bgr", onnx.TensorProto.UINT8, ["height", "width", 3])]
     pipeline = PrePostProcessor(inputs, onnx_opset)
-    
-    # 预处理：将图像字节转换为 BGR 图像，再转换为 CHW 格式并归一化，同时调整为模型输入尺寸 640x640
+
     pre_processing_steps = [
-        ConvertImageToBGR(name="BGRImageHWC"),             # 将 jpg/png 转换为 BGR，HWC 排列
         ChannelsLastToChannelsFirst(name="BGRImageCHW"),     # HWC -> CHW
         Resize((h_in, w_in), policy='not_larger', layout='CHW'),
         LetterBox(target_shape=(h_in, w_in), layout='CHW'),

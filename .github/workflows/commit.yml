@@ -70,6 +70,13 @@ jobs:
           cp "$(find app/build/outputs/apk -name '*disabled-universal*.apk' | head -n1)" "ci-apk/FaceMoji-${VERSION_NAME}-icon-disabled-universal.apk"
           ls -l ci-apk
 
+      - name: Verify APK signatures
+        run: |
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          for apk in ci-apk/*.apk; do
+            "$APKSIGNER" verify --print-certs "$apk"
+          done
+
       - uses: actions/upload-artifact@v4
         name: Upload APK bundle
         with:
@@ -77,6 +84,7 @@ jobs:
           path: ci-apk/*.apk
 
   release:
+    if: ${{ !contains(github.event.head_commit.message, '[build-only]') }}
     needs: build
     runs-on: ubuntu-latest
 

@@ -12,6 +12,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import top.maary.emojiface.R
 import top.maary.emojiface.util.ExifCopier
+import top.maary.emojiface.util.writePng
 import java.io.IOException
 import javax.inject.Inject
 
@@ -20,25 +21,22 @@ class SaveImageUseCase @Inject constructor(
 ) {
     suspend operator fun invoke(bitmap: Bitmap, originalUri: Uri? = null): Result<Unit> = withContext(Dispatchers.IO) {
         runCatching {
-                // 使用 MediaStore API 保存到公共目录
-                val folderName = "FaceMoji"
-                val contentValues = ContentValues().apply {
-                    put(MediaStore.Images.Media.DISPLAY_NAME, "facemoji_${System.currentTimeMillis()}.png")
-                    put(MediaStore.Images.Media.MIME_TYPE, "image/png")
-                    put(MediaStore.Images.Media.RELATIVE_PATH,  "${Environment.DIRECTORY_PICTURES}/$folderName")
-                }
-
-                // 插入 MediaStore 并获取 Uri
-                val resolver = context.contentResolver
-                val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, contentValues)
-                    ?: throw IOException("cannot create file")
-
-                // 写入图片数据
-                resolver.openOutputStream(uri)?.use { stream ->
-                    if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream)) {
-                        throw IOException("failed")
-                    }
-                }?:throw RuntimeException("Failed to save image")
+            // 使用 MediaStore API 保存到公共目录
+            val folderName = "FaceMoji"
+            val contentValues = ContentValues().apply {
+                put(MediaStore.Images.Media.IS_PENDING, 1)
+                put(MediaStore.Images.Media.DISPLAY_NAME, "facemoji_${System.currentTimeMillis()}.png")
+                put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+                put(MediaStore.Images.Media.RELATIVE_PATH,  "${Environment.DIRECTORY_PICTURES}/$folderName")
+            }
+            // 插入 MediaStore 并获取 Uri
+            val resolver = context.contentResolver
+            val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, contentValues)
+                ?: throw IOException("cannot create file")
+            try {
+                resolver.openOutputStream(uri)?.buffered(64 * 1024)?.use { stream ->
+                    bitmap.writePng(stream)
+                } ?: throw IOException("Failed to open output stream")
 
                 resolver.openFileDescriptor(uri, "rw")?.use { pfd ->
                     val exifInterface = ExifInterface(pfd.fileDescriptor)
@@ -58,6 +56,16 @@ class SaveImageUseCase @Inject constructor(
                     exifInterface.setAttribute(ExifInterface.TAG_USER_COMMENT, context.getString(R.string.created_by))
                     exifInterface.saveAttributes()
                 }?: throw IOException("Failed to open ParcelFileDescriptor for EXIF writing.")
+
+                contentValues.clear()
+                contentValues.put(MediaStore.Images.Media.IS_PENDING, 0)
+                if (resolver.update(uri, contentValues, null, null) == 0) {
+                    throw IOException("Failed to publish image")
+                }
+            } catch (failure: Exception) {
+                runCatching { resolver.delete(uri, null, null) }
+                throw failure
+            }
         }
     }
 }

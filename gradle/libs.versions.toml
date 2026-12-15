@@ -18,7 +18,6 @@ material3Version = "1.4.0-alpha17"
 materialIconsExtended = "1.7.8"
 materialVersion = "1.9.0-beta02"
 onnxruntimeAndroid = "1.22.0"
-onnxruntimeExtensionsAndroid = "0.13.0"
 runtimeLivedata = "1.8.3"
 material3WindowSizeClassAndroid = "1.4.0-alpha17"
 adaptiveAndroid = "1.1.0"
@@ -52,7 +51,6 @@ kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serializa
 material = { module = "com.google.android.material:material", version.ref = "material" }
 material3 = { module = "androidx.compose.material3:material3", version.ref = "material3Version" }
 onnxruntime-android = { module = "com.microsoft.onnxruntime:onnxruntime-android", version.ref = "onnxruntimeAndroid" }
-onnxruntime-extensions-android = { module = "com.microsoft.onnxruntime:onnxruntime-extensions-android", version.ref = "onnxruntimeExtensionsAndroid" }
 androidx-material3-window-size = { group = "androidx.compose.material3", name = "material3-window-size-class-android", version.ref = "material3WindowSizeClassAndroid" }
 androidx-adaptive-android = { group = "androidx.compose.material3.adaptive", name = "adaptive-android", version.ref = "adaptiveAndroid" }
 androidx-material3-adaptive-navigation-suite-android = { group = "androidx.compose.material3", name = "material3-adaptive-navigation-suite-android", version.ref = "material3AdaptiveNavigationSuiteAndroid" }

@@ -9,6 +9,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -282,6 +285,88 @@ class EmojiViewModel @Inject constructor(
         }
     }
 
+    private val _batch = MutableStateFlow<BatchState?>(null)
+    val batch = _batch.asStateFlow()
+
+    fun onPhotosPicked(uris: List<Uri>) {
+        if (_batch.value != null || uris.isEmpty()) return
+        if (uris.size == 1) {
+            detect(uris.single())
+        } else {
+            _batch.value = BatchState(uris)
+        }
+    }
+
+    fun dismissBatch() {
+        if (_batch.value?.running != true) _batch.value = null
+    }
+
+    fun stopBatch() {
+        _batch.update { it?.copy(stopRequested = true) }
+    }
+
+    fun startBatch(emoji: String?) {
+        val pending = _batch.value ?: return
+        if (pending.running || pending.finished) return
+        val settings = _uiState.value
+        val choices = emoji?.let { listOf(it) } ?: settings.predefinedEmojiOptions
+        val font = settings.selectedFontPath
+        val typeface = settings.loadedTypeface ?: Typeface.DEFAULT
+        _batch.value = pending.copy(running = true)
+        viewModelScope.launch {
+            try {
+                for (uri in pending.photos) {
+                    if (_batch.value?.stopRequested == true) break
+                    val result = try {
+                        processBatchPhoto(uri, choices, font, typeface)
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (failure: Exception) {
+                        android.util.Log.w("EmojiBatch", "Photo processing failed", failure)
+                        BatchResult.FAILED
+                    }
+                    _batch.update { it?.record(result) }
+                }
+            } finally {
+                _batch.update { it?.copy(running = false, finished = true) }
+            }
+        }
+    }
+
+    private suspend fun processBatchPhoto(
+        uri: Uri,
+        choices: List<String>,
+        font: String,
+        typeface: Typeface
+    ): BatchResult {
+        val original = getBitmapUseCase(uri).getOrThrow()
+        try {
+            // The detector scales its input and returns geometry in original image coordinates.
+            val faces = detectFaceGeometriesUseCase(original).getOrThrow().geometries
+            if (faces.isEmpty()) return BatchResult.NO_FACE
+            val masks = faces.map { face ->
+                FaceOcclusion(
+                    geometry = face,
+                    mode = OcclusionMode.Emoji(choices.randomOrNull() ?: "😂", font)
+                )
+            }
+            val output = renderOcclusionsOnBitmapUseCase(
+                baseBitmap = original,
+                occlusions = masks,
+                loadedTypefaces = mapOf(font to typeface),
+                defaultTypeface = typeface
+            ).getOrThrow()
+            try {
+                saveImageUseCase(output, uri).getOrThrow()
+                return BatchResult.SAVED
+            } finally {
+                output.recycle()
+            }
+        } finally {
+            original.recycle()
+        }
+    }
+
     fun detect(inputUri: Uri) {
         viewModelScope.launch {
             clearImage()
@@ -289,7 +374,7 @@ class EmojiViewModel @Inject constructor(
 
             getBitmapUseCase(inputUri).fold(
                 onSuccess = { highResBitmap ->
-                    val displayBitmap = scaleBitmapIfNeeded(highResBitmap)
+                    val displayBitmap = withContext(Dispatchers.Default) { scaleBitmapIfNeeded(highResBitmap) }
                     val aspectRatio = if (highResBitmap.height > 0) {
                         highResBitmap.width.toFloat() / highResBitmap.height.toFloat()
                     } else 1f

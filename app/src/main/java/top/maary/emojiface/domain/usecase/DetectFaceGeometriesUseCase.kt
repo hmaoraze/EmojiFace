@@ -11,8 +11,8 @@ import top.maary.emojiface.domain.model.geometry.Point2D
 import top.maary.emojiface.domain.model.geometry.RawFaceDetection
 import top.maary.emojiface.domain.model.geometry.Size2D
 import top.maary.emojiface.facedetection.YoloPoseDetector
-import top.maary.emojiface.util.bitmapToInputStream
 import top.maary.emojiface.util.scaleBitmapIfNeeded
+import dagger.Lazy
 import javax.inject.Inject
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -27,7 +27,7 @@ data class FaceDetectionResult(
 )
 
 class DetectFaceGeometriesUseCase @Inject constructor(
-    private val faceDetector: YoloPoseDetector
+    private val faceDetector: Lazy<YoloPoseDetector>
 ) {
     suspend operator fun invoke(bitmapForDetection: Bitmap): Result<FaceDetectionResult> = withContext(Dispatchers.Default) {
         runCatching {
@@ -39,11 +39,10 @@ class DetectFaceGeometriesUseCase @Inject constructor(
             val detectionScaleY = bitmapForDetection.height.toFloat() / scaledBitmap.height.toFloat()
 
             // 3. Run YOLO pose face detector
-            val detectionResult = withContext(Dispatchers.IO) {
-                faceDetector.detect(bitmapToInputStream(scaledBitmap))
-            }
-            if (scaledBitmap !== bitmapForDetection) {
-                scaledBitmap.recycle()
+            val detectionResult = try {
+                faceDetector.get().detect(scaledBitmap)
+            } finally {
+                if (scaledBitmap !== bitmapForDetection) scaledBitmap.recycle()
             }
 
             // 4. Sort detections from left to right (by x center)
